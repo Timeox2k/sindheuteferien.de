@@ -173,14 +173,25 @@ class SeoRoutesTest extends TestCase
 
         $this->artisan('app:whatsapp-weekly', ['--date' => '2026-12-20'])
             ->expectsOutputToContain('📅 *Ferien-Woche 21.12.–27.12.2026*')
-            ->expectsOutputToContain('• Weihnachtsferien ab Mi 23.12.: Nordrhein-Westfalen')
-            ->expectsOutputToContain('• Weihnachtsferien ab Do 24.12.: Bayern')
+            ->expectsOutputToContain('*Weihnachtsferien ab Mi 23.12.*')
+            ->expectsOutputToContain('• Nordrhein-Westfalen (bis 06.01.)')
+            ->expectsOutputToContain('*Weihnachtsferien ab Do 24.12.*')
+            ->expectsOutputToContain('• Bayern (bis 08.01.)')
             ->expectsOutputToContain('🎅 Noch 4 Tage bis Heiligabend')
             ->assertSuccessful();
 
         $this->artisan('app:whatsapp-weekly', ['--date' => '2027-01-03'])
-            ->expectsOutputToContain('• Weihnachtsferien bis Mi 06.01.: Nordrhein-Westfalen')
-            ->expectsOutputToContain('• Weihnachtsferien bis Fr 08.01.: Bayern')
+            ->expectsOutputToContain('*Weihnachtsferien bis Mi 06.01.*')
+            ->expectsOutputToContain('• Nordrhein-Westfalen')
+            ->expectsOutputToContain('*Weihnachtsferien bis Fr 08.01.*')
+            ->expectsOutputToContain('• Bayern')
+            ->assertSuccessful();
+
+        // A week without any holidays collapses into one line.
+        $this->artisan('app:whatsapp-weekly', ['--date' => '2026-11-29'])
+            ->expectsOutputToContain('🏫 Diese Woche ist überall Schule')
+            ->expectsOutputToContain('*Weihnachtsferien ab Mi 23.12.*')
+            ->doesntExpectOutputToContain('🟢 *Ferienbeginn*')
             ->assertSuccessful();
     }
 

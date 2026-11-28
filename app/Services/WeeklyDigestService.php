@@ -8,6 +8,9 @@ use Illuminate\Support\Collection;
 /**
  * Builds the weekly WhatsApp channel post: which holidays start, end or are running
  * in the coming week (Monday–Sunday) across all states.
+ *
+ * Format: grouped by holiday + date as a bold heading, one state per line with the
+ * relevant other date in brackets; empty sections are left out.
  */
 class WeeklyDigestService
 {
@@ -27,25 +30,41 @@ class WeeklyDigestService
         $entries = $this->collectEntries($weekStart, $weekEnd);
 
         $starts = $entries->filter(fn($e) => $e['start']->between($weekStart, $weekEnd));
-        $ends = $entries->filter(fn($e) => $e['end']->between($weekStart, $weekEnd));
+        $ends = $entries->filter(fn($e) => $e['end']->between($weekStart, $weekEnd) && !$e['start']->between($weekStart, $weekEnd));
         $running = $entries->filter(fn($e) => $e['start']->lt($weekStart) && $e['end']->gt($weekEnd));
 
-        $lines = [];
-        $lines[] = "📅 *Ferien-Woche {$weekStart->format('d.m.')}–{$weekEnd->format('d.m.Y')}*";
-        $lines[] = '';
-        $lines[] = '🟢 *Ferienbeginn:*';
-        array_push($lines, ...$this->formatGroup($starts, 'start', 'ab'));
-        $lines[] = '';
-        $lines[] = '🔴 *Ferienende (letzter Ferientag):*';
-        array_push($lines, ...$this->formatGroup($ends, 'end', 'bis'));
-        $lines[] = '';
-        $lines[] = '🏖️ *Die ganze Woche Ferien:*';
-        array_push($lines, ...$this->formatGroup($running, null, null));
+        $lines = ["📅 *Ferien-Woche {$weekStart->format('d.m.')}–{$weekEnd->format('d.m.Y')}*"];
 
-        $next = $this->nextStart($weekEnd);
-        if ($next) {
+        if ($entries->isEmpty()) {
             $lines[] = '';
-            $lines[] = "⏳ Danach als Nächstes: {$next['name']} ab {$this->day($next['start'])} in {$next['states']}";
+            $lines[] = '🏫 Diese Woche ist überall Schule – kein Bundesland hat Ferien.';
+        }
+
+        if ($starts->isNotEmpty()) {
+            $lines[] = '';
+            $lines[] = '🟢 *Ferienbeginn*';
+            array_push($lines, ...$this->groupByDate($starts, 'start', 'ab', fn($e) => $this->until($e)));
+        }
+
+        if ($ends->isNotEmpty()) {
+            $lines[] = '';
+            $lines[] = '🔴 *Letzter Ferientag*';
+            array_push($lines, ...$this->groupByDate($ends, 'end', 'bis', null));
+        }
+
+        if ($running->isNotEmpty()) {
+            $lines[] = '';
+            $lines[] = '🏖️ *Die ganze Woche Ferien*';
+            foreach ($running->sortBy(fn($e) => $e['end']->format('Y-m-d') . $e['state']) as $e) {
+                $lines[] = "• {$e['state']} – {$e['name']} bis {$this->date($e['end'])}";
+            }
+        }
+
+        $next = $this->nextStartGroup($weekEnd);
+        if ($next->isNotEmpty()) {
+            $lines[] = '';
+            $lines[] = '⏳ *Als Nächstes*';
+            array_push($lines, ...$this->groupByDate($next, 'start', 'ab', fn($e) => $this->until($e)));
         }
 
         $seasonal = $this->seasonalLine($today);
@@ -61,7 +80,7 @@ class WeeklyDigestService
     }
 
     /**
-     * Every holiday (across all states) that touches the given week.
+     * Every holiday (across all states) that touches the given period.
      */
     private function collectEntries(Carbon $from, Carbon $to): Collection
     {
@@ -80,12 +99,7 @@ class WeeklyDigestService
                     continue;
                 }
 
-                $entries->push([
-                    'name'  => $holiday['name'],
-                    'state' => $state['name'],
-                    'start' => $start,
-                    'end'   => $end,
-                ]);
+                $entries->push(['name' => $holiday['name'], 'state' => $state['name'], 'start' => $start, 'end' => $end]);
             }
         }
 
@@ -93,31 +107,36 @@ class WeeklyDigestService
     }
 
     /**
-     * Groups entries with the same holiday name and date into one line.
+     * "*Herbstferien ab Mo 12.10.*" followed by one "• State (detail)" line per state.
      */
-    private function formatGroup(Collection $entries, ?string $dateKey, ?string $prefix): array
+    private function groupByDate(Collection $entries, string $dateKey, string $prefix, ?callable $detail): array
     {
-        if ($entries->isEmpty()) {
-            return ['–'];
+        $lines = [];
+
+        $groups = $entries
+            ->groupBy(fn($e) => $e[$dateKey]->format('Y-m-d') . '|' . $e['name'])
+            ->sortKeys();
+
+        foreach ($groups as $group) {
+            if ($lines !== []) {
+                $lines[] = '';
+            }
+
+            $first = $group->first();
+            $lines[] = "*{$first['name']} {$prefix} {$this->day($first[$dateKey])}*";
+
+            foreach ($group->unique('state')->sortBy('state') as $e) {
+                $lines[] = '• ' . $e['state'] . ($detail ? ' (' . $detail($e) . ')' : '');
+            }
         }
 
-        return $entries
-            ->groupBy(fn($e) => $e['name'] . '|' . ($dateKey ? $e[$dateKey]->format('Y-m-d') : $e['end']->format('Y-m-d')))
-            ->sortBy(fn($group) => ($dateKey ? $group->first()[$dateKey] : $group->first()['end'])->format('Y-m-d') . $group->first()['name'])
-            ->map(function (Collection $group) use ($dateKey, $prefix) {
-                $first = $group->first();
-                $states = $group->pluck('state')->unique()->sort()->implode(', ');
-                $when = $dateKey
-                    ? "{$prefix} {$this->day($first[$dateKey])}"
-                    : "bis {$this->day($first['end'])}";
-
-                return "• {$first['name']} {$when}: {$states}";
-            })
-            ->values()
-            ->all();
+        return $lines;
     }
 
-    private function nextStart(Carbon $after): ?array
+    /**
+     * All states whose next holiday starts on the earliest start date after the given day.
+     */
+    private function nextStartGroup(Carbon $after): Collection
     {
         $candidates = collect();
 
@@ -126,24 +145,24 @@ class WeeklyDigestService
                 foreach ($this->holidayService->getHolidaysForBundesland($state['kuerzel'], $year) as $holiday) {
                     $start = Carbon::parse($holiday['start_date_iso'], 'Europe/Berlin');
                     if ($start->gt($after)) {
-                        $candidates->push(['name' => $holiday['name'], 'state' => $state['name'], 'start' => $start]);
+                        $candidates->push([
+                            'name'  => $holiday['name'],
+                            'state' => $state['name'],
+                            'start' => $start,
+                            'end'   => Carbon::parse($holiday['end_date_iso'], 'Europe/Berlin'),
+                        ]);
                     }
                 }
             }
         }
 
         if ($candidates->isEmpty()) {
-            return null;
+            return $candidates;
         }
 
         $earliest = $candidates->min(fn($c) => $c['start']->format('Y-m-d'));
-        $first = $candidates->filter(fn($c) => $c['start']->format('Y-m-d') === $earliest);
 
-        return [
-            'name'   => $first->first()['name'],
-            'start'  => $first->first()['start'],
-            'states' => $first->pluck('state')->unique()->sort()->implode(', '),
-        ];
+        return $candidates->filter(fn($c) => $c['start']->format('Y-m-d') === $earliest)->values();
     }
 
     private function seasonalLine(Carbon $today): ?string
@@ -164,9 +183,19 @@ class WeeklyDigestService
         return null;
     }
 
+    private function until(array $entry): string
+    {
+        return $entry['start']->isSameDay($entry['end']) ? 'nur 1 Tag' : "bis {$this->date($entry['end'])}";
+    }
+
     private function day(Carbon $date): string
     {
-        return self::WEEKDAYS[$date->dayOfWeek] . ' ' . $date->format('d.m.');
+        return self::WEEKDAYS[$date->dayOfWeek] . ' ' . $this->date($date);
+    }
+
+    private function date(Carbon $date): string
+    {
+        return $date->format('d.m.');
     }
 
     private function siteUrl(string $path = '/'): string
