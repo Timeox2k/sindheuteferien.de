@@ -65,6 +65,7 @@ class SeoRoutesTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('Herbstferien NRW 2026 (Nordrhein-Westfalen)', false);
+        $response->assertSee('Herbstferien NRW 2026: Beginn am 17.10.2026.', false);
         $response->assertSee('17.10.2026', false);
         $response->assertSee('31.10.2026', false);
         $response->assertSee('Nächste Schulferien', false);
@@ -104,6 +105,185 @@ class SeoRoutesTest extends TestCase
         $yearResponse->assertStatus(200);
         $yearResponse->assertHeader('Content-Type', 'application/xml; charset=utf-8');
         $yearResponse->assertSee('<urlset', false);
+    }
+
+    public function test_holidays_spanning_new_year_are_listed_only_in_start_year_sitemap(): void
+    {
+        SchoolHoliday::create([
+            'uuid'           => 'test-sitemap-nrw-xmas-2026',
+            'name'           => 'Weihnachtsferien',
+            'start_date'     => '2026-12-23',
+            'end_date'       => '2027-01-06',
+            'regional_scope' => 'subdivision',
+            'temporal_scope' => '2026',
+            'nationwide'     => false,
+            'subdivisions'   => [['code' => 'DE-NW', 'shortName' => 'NW']],
+        ]);
+
+        SchoolHoliday::create([
+            'uuid'           => 'test-sitemap-nrw-easter-2027',
+            'name'           => 'Osterferien',
+            'start_date'     => '2027-03-22',
+            'end_date'       => '2027-04-03',
+            'regional_scope' => 'subdivision',
+            'temporal_scope' => '2027',
+            'nationwide'     => false,
+            'subdivisions'   => [['code' => 'DE-NW', 'shortName' => 'NW']],
+        ]);
+
+        $this->get('/sitemap-2026.xml')->assertSee('/nordrhein-westfalen/weihnachtsferien-2026', false);
+        $this->get('/sitemap-2027.xml')
+            ->assertStatus(200)
+            ->assertSee('/nordrhein-westfalen/osterferien-2027', false)
+            ->assertDontSee('/nordrhein-westfalen/weihnachtsferien-2026', false);
+    }
+
+    private function createChristmasHolidays2026(): void
+    {
+        SchoolHoliday::create([
+            'uuid'           => 'test-xmas-by-2026',
+            'name'           => 'Weihnachtsferien',
+            'start_date'     => '2026-12-24',
+            'end_date'       => '2027-01-08',
+            'regional_scope' => 'subdivision',
+            'temporal_scope' => '2026',
+            'nationwide'     => false,
+            'subdivisions'   => [['code' => 'DE-BY', 'shortName' => 'BY']],
+        ]);
+
+        SchoolHoliday::create([
+            'uuid'           => 'test-xmas-nw-2026',
+            'name'           => 'Weihnachtsferien',
+            'start_date'     => '2026-12-23',
+            'end_date'       => '2027-01-06',
+            'regional_scope' => 'subdivision',
+            'temporal_scope' => '2026',
+            'nationwide'     => false,
+            'subdivisions'   => [['code' => 'DE-NW', 'shortName' => 'NW']],
+        ]);
+    }
+
+    public function test_holiday_overview_lists_all_states_sorted_by_start(): void
+    {
+        $this->createChristmasHolidays2026();
+
+        $response = $this->get('/weihnachtsferien-2026?now=2026-11-28');
+
+        $response->assertStatus(200);
+        $response->assertSee('<title>', false);
+        $response->assertSee('Weihnachtsferien 2026: Termine aller Bundesländer im Überblick', false);
+        $response->assertSee('Erster Ferienbeginn am 23.12.2026 in Nordrhein-Westfalen.', false);
+        $response->assertSeeInOrder(['23.12.2026 – 06.01.2027', '24.12.2026 – 08.01.2027']);
+        $response->assertSee('/nordrhein-westfalen/weihnachtsferien-2026', false);
+        $response->assertSee('/weihnachten-countdown', false);
+        $response->assertSee('FAQPage', false);
+        $response->assertSee('data-countdown-target', false);
+    }
+
+    public function test_holiday_overview_returns_404_without_data_or_for_unknown_type(): void
+    {
+        $this->createChristmasHolidays2026();
+
+        $this->get('/weihnachtsferien-2031')->assertStatus(404);
+        $this->get('/fantasieferien-2026')->assertStatus(404);
+    }
+
+    public function test_detail_page_links_to_overview(): void
+    {
+        $this->createChristmasHolidays2026();
+
+        $this->get('/nordrhein-westfalen/weihnachtsferien-2026')
+            ->assertStatus(200)
+            ->assertSee('Alle Weihnachtsferien 2026 in Deutschland im Überblick', false);
+    }
+
+    public function test_christmas_countdown_page(): void
+    {
+        $this->createChristmasHolidays2026();
+
+        $response = $this->get('/weihnachten-countdown?now=2026-11-28T12:00:00%2B01:00');
+
+        $response->assertStatus(200);
+        $response->assertSee('Weihnachts-Countdown 2026: Wie lange noch bis Weihnachten?', false);
+        $response->assertSee('Heiligabend am 24.12.2026 (Donnerstag)', false);
+        $response->assertSee('29.11.2026', false); // 1. Advent
+        $response->assertSee('20.12.2026', false); // 4. Advent
+        $response->assertSee('aria-label="Lächelnder Weihnachtsmann"', false);
+        $response->assertSee('2026-12-24T00:00:00+01:00', false);
+        $response->assertSee('/weihnachtsferien-2026', false);
+    }
+
+    public function test_christmas_countdown_switches_to_next_year_after_christmas(): void
+    {
+        $this->get('/weihnachten-countdown?now=2026-12-28T12:00:00%2B01:00')
+            ->assertStatus(200)
+            ->assertSee('Weihnachts-Countdown 2027', false)
+            ->assertSee('2027-12-24T00:00:00+01:00', false);
+
+        $this->get('/weihnachten-countdown?now=2026-12-24T18:00:00%2B01:00')
+            ->assertStatus(200)
+            ->assertSee('Frohe Weihnachten!', false);
+    }
+
+    public function test_silvester_countdown_page(): void
+    {
+        $this->createChristmasHolidays2026();
+
+        $response = $this->get('/silvester-countdown?now=2026-12-31T23:00:00%2B01:00');
+
+        $response->assertStatus(200);
+        $response->assertSee('Silvester-Countdown 2026/2027: Live-Uhr bis Mitternacht', false);
+        $response->assertSee('2027-01-01T00:00:00+01:00', false);
+        $response->assertSee('Donnerstag', false);
+        $response->assertSeeInOrder(['06.01.2027', '08.01.2027']);
+        $response->assertSee('Vollbild', false);
+    }
+
+    public function test_home_shows_season_teaser_and_sitemap_lists_new_pages(): void
+    {
+        $this->createChristmasHolidays2026();
+
+        $this->get('/?now=2026-11-28')
+            ->assertStatus(200)
+            ->assertSee('/weihnachten-countdown', false)
+            ->assertSee('/silvester-countdown', false)
+            ->assertSee('/weihnachtsferien-2026', false);
+
+        $this->get('/sitemap-main.xml')
+            ->assertStatus(200)
+            ->assertSee('/weihnachten-countdown', false)
+            ->assertSee('/silvester-countdown', false)
+            ->assertSee('/weihnachtsferien-2026', false);
+    }
+
+    public function test_pages_are_edge_cacheable_until_midnight_at_most(): void
+    {
+        $this->travelTo(\Carbon\Carbon::parse('2026-11-28 23:50:00', 'Europe/Berlin'));
+
+        $cacheControl = $this->get('/')->assertStatus(200)->headers->get('Cache-Control');
+
+        $this->assertStringContainsString('public', $cacheControl);
+        $this->assertStringContainsString('s-maxage=600', $cacheControl); // 10 minutes until midnight
+        $this->assertStringContainsString('max-age=300', $cacheControl);
+
+        $this->travelTo(\Carbon\Carbon::parse('2026-11-28 10:00:00', 'Europe/Berlin'));
+        $this->assertStringContainsString('s-maxage=3600', $this->get('/')->headers->get('Cache-Control'));
+    }
+
+    public function test_countdown_pages_use_short_edge_ttl(): void
+    {
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-31 23:59:00', 'Europe/Berlin'));
+
+        $cacheControl = $this->get('/silvester-countdown')->assertStatus(200)->headers->get('Cache-Control');
+
+        $this->assertStringContainsString('public', $cacheControl);
+        $this->assertStringContainsString('s-maxage=60', $cacheControl);
+    }
+
+    public function test_now_override_and_errors_are_not_cached(): void
+    {
+        $this->assertStringNotContainsString('public', $this->get('/?now=2026-11-28')->headers->get('Cache-Control'));
+        $this->assertStringNotContainsString('public', $this->get('/gibt-es-nicht')->assertStatus(404)->headers->get('Cache-Control'));
     }
 
     public function test_robots_txt_returns_text_with_sitemap_link(): void

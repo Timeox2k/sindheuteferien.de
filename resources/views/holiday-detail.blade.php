@@ -181,6 +181,12 @@
                         </tbody>
                     </table>
                 </div>
+                @php $overviewType = \Illuminate\Support\Str::slug($holidayName); @endphp
+                @if(isset(HolidayService::OVERVIEW_TYPES[$overviewType]))
+                    <a href="{{ route('holiday.overview', ['typ' => $overviewType, 'jahr' => $holidayYear]) }}" class="action-link">
+                        Alle {{ $holidayName }} {{ $holidayYear }} in Deutschland im Überblick →
+                    </a>
+                @endif
             </section>
         @endif
 

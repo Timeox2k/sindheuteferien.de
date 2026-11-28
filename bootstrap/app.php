@@ -14,12 +14,21 @@ return Application::configure(basePath: dirname(__DIR__))
         // Behind Traefik: TLS ends at the proxy, the container only sees HTTP
         $middleware->trustProxies(at: '*');
 
+        $middleware->alias([
+            'edge-cache' => \App\Http\Middleware\EdgeCache::class,
+        ]);
+
         $middleware->web(remove: [
             \Illuminate\Cookie\Middleware\EncryptCookies::class,
             \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
             \Illuminate\Session\Middleware\StartSession::class,
             \Illuminate\View\Middleware\ShareErrorsFromSession::class,
             \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+        ]);
+
+        // No cookies/sessions and client-side ads: all pages can be cached at the edge.
+        $middleware->web(append: [
+            \App\Http\Middleware\EdgeCache::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

@@ -7,6 +7,17 @@
     $label = app(NaturalLanguageService::class);
     $states = $holidayService->getAllStates();
     $currentYear = $holidayService->getNow()->year;
+
+    // Seasonal teaser (Christmas / New Year) from 1 November until New Year's Day.
+    $berlinNow = $holidayService->getNow()->setTimezone('Europe/Berlin');
+    $showSeasonTeaser = $berlinNow->month >= 11 || ($berlinNow->month === 1 && $berlinNow->day === 1);
+    $xmasYear = $berlinNow->month === 1 ? $berlinNow->year - 1 : $berlinNow->year;
+    $hasXmasOverview = in_array($xmasYear, $holidayService->getOverviewYears('weihnachtsferien'), true);
+
+    $overviewLinks = collect([$currentYear, $currentYear + 1])->mapWithKeys(fn($y) => [
+        $y => collect(HolidayService::OVERVIEW_TYPES)
+            ->filter(fn($label, $type) => in_array($y, $holidayService->getOverviewYears($type), true)),
+    ])->filter(fn($types) => $types->isNotEmpty());
 @endphp
 
 <x-layout.primary>
@@ -17,6 +28,25 @@
 
 
     <main>
+        @if($showSeasonTeaser)
+            <div class="season-teaser">
+                <a href="{{ route('countdown.weihnachten') }}" class="teaser-xmas">
+                    🎅 Weihnachts-Countdown
+                    <small>Wie lange noch bis Heiligabend?</small>
+                </a>
+                @if($hasXmasOverview)
+                    <a href="{{ route('holiday.overview', ['typ' => 'weihnachtsferien', 'jahr' => $xmasYear]) }}" class="teaser-ferien">
+                        🎄 Weihnachtsferien {{ $xmasYear }}
+                        <small>Termine aller 16 Bundesländer</small>
+                    </a>
+                @endif
+                <a href="{{ route('countdown.silvester') }}" class="teaser-nye">
+                    🎆 Silvester-Countdown
+                    <small>Live-Uhr bis Mitternacht</small>
+                </a>
+            </div>
+        @endif
+
         {{-- Tages-Radar für Ferien heute, Ferienbeginn und Ferienende --}}
         <section class="panel" id="tages-radar" style="margin-bottom: 1.5rem;">
             <h2 class="panel-header" style="margin-bottom: 0.75rem;">
@@ -166,6 +196,20 @@
                 </p>
             </div>
         </section>
+
+        @if($overviewLinks->isNotEmpty())
+            <section class="panel" id="ferien-bundesweit">
+                <h2 class="panel-header">Schulferien bundesweit im Vergleich</h2>
+                @foreach($overviewLinks as $y => $types)
+                    <p style="margin: 0 0 0.5rem; font-size: 0.95rem;">
+                        <strong>{{ $y }}:</strong>
+                        @foreach($types as $type => $typeLabel)
+                            <a href="{{ route('holiday.overview', ['typ' => $type, 'jahr' => $y]) }}">{{ $typeLabel }} {{ $y }}</a>@if(!$loop->last) · @endif
+                        @endforeach
+                    </p>
+                @endforeach
+            </section>
+        @endif
 
         <section class="panel">
             <h2 class="panel-header">Wichtige Bundesländer im Direktzugriff</h2>

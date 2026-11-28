@@ -766,4 +766,196 @@
         white-space: nowrap;
         border: 0;
     }
+
+    /* Countdown (shared by overview, Weihnachten & Silvester pages) */
+    .countdown {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.6rem;
+        max-width: 520px;
+    }
+
+    .countdown[hidden] {
+        display: none;
+    }
+
+    .countdown-unit {
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 8px;
+        padding: 0.6rem 0.25rem;
+        text-align: center;
+    }
+
+    .countdown-value {
+        display: block;
+        font-size: 2rem;
+        font-weight: 800;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .countdown-label {
+        display: block;
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        opacity: 0.85;
+    }
+
+    .countdown.light .countdown-unit {
+        background: #eff6ff;
+        border-color: #bfdbfe;
+        color: #1e3a8a;
+    }
+
+    /* Christmas theme */
+    .xmas-hero {
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(160deg, #7f1d1d 0%, #b91c1c 55%, #991b1b 100%);
+        color: #ffffff;
+        border-radius: 10px;
+        padding: 1.75rem 1.5rem;
+        margin-bottom: 1.75rem;
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        flex-wrap: wrap;
+    }
+
+    .xmas-hero > * {
+        position: relative;
+        z-index: 1;
+    }
+
+    .xmas-hero h2 {
+        margin: 0 0 0.25rem;
+        font-size: 1.4rem;
+        color: #ffffff;
+    }
+
+    .xmas-hero p {
+        margin: 0 0 1rem;
+        color: #fee2e2;
+    }
+
+    .xmas-hero .xmas-hero-body {
+        flex: 1 1 280px;
+        min-width: 0;
+    }
+
+    .xmas-hero a.xmas-button {
+        display: inline-block;
+        background: #ffffff;
+        color: #b91c1c;
+        font-weight: 700;
+        padding: 0.55rem 1.1rem;
+        border-radius: 6px;
+        text-decoration: none;
+        margin-top: 1rem;
+    }
+
+    .xmas-hero a.xmas-button:hover {
+        background: #fef2f2;
+    }
+
+    .santa {
+        flex-shrink: 0;
+        max-width: 100%;
+        height: auto;
+        transform-origin: 50% 90%;
+        animation: santa-wobble 3.5s ease-in-out infinite;
+    }
+
+    .santa .santa-pom {
+        transform-origin: 172px 64px;
+        animation: santa-pom 3.5s ease-in-out infinite;
+    }
+
+    @keyframes santa-wobble {
+        0%, 100% { transform: rotate(-4deg); }
+        50% { transform: rotate(4deg); }
+    }
+
+    @keyframes santa-pom {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(4px); }
+    }
+
+    .snow {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    .snow span {
+        position: absolute;
+        top: -10px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.85);
+        animation: snow-fall linear infinite;
+    }
+
+    @keyframes snow-fall {
+        to { transform: translate3d(20px, 420px, 0); }
+    }
+
+    .season-teaser {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 0.75rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .season-teaser a {
+        display: block;
+        border-radius: 8px;
+        padding: 0.9rem 1rem;
+        text-decoration: none;
+        color: #ffffff;
+        font-weight: 700;
+        line-height: 1.35;
+    }
+
+    .season-teaser a small {
+        display: block;
+        font-weight: 400;
+        opacity: 0.9;
+        margin-top: 0.15rem;
+    }
+
+    .season-teaser .teaser-xmas { background: linear-gradient(135deg, #b91c1c, #7f1d1d); }
+    .season-teaser .teaser-ferien { background: linear-gradient(135deg, #15803d, #14532d); }
+    .season-teaser .teaser-nye { background: linear-gradient(135deg, #312e81, #0f172a); }
+    .season-teaser a:hover { filter: brightness(1.1); }
+
+    @media (max-width: 640px) {
+        .countdown-value {
+            font-size: 1.5rem;
+        }
+
+        .xmas-hero {
+            padding: 1.25rem 1rem;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .xmas-hero .countdown {
+            margin: 0 auto;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .santa, .santa .santa-pom, .snow span {
+            animation: none;
+        }
+
+        .snow {
+            display: none;
+        }
+    }
 </style>

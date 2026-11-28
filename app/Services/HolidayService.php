@@ -417,6 +417,12 @@ class HolidayService
         foreach ($states as $state) {
             $holidays = $this->getHolidaysForBundesland($state['kuerzel'], $year);
             foreach ($holidays as $holiday) {
+                // Holidays spanning New Year (Weihnachtsferien) overlap two years; list each
+                // URL only in the section of its start year so it isn't submitted twice.
+                if ($holiday['year'] !== $year) {
+                    continue;
+                }
+
                 $urls[] = [
                     'state_slug'   => $state['slug'],
                     'holiday_slug' => $holiday['slug'],
@@ -426,6 +432,83 @@ class HolidayService
         }
 
         return $urls;
+    }
+
+    /**
+     * Holiday types that get a nationwide overview page (/{type}-{year}).
+     */
+    private array $overviewYearsCache = [];
+
+    public const OVERVIEW_TYPES = [
+        'winterferien'     => 'Winterferien',
+        'osterferien'      => 'Osterferien',
+        'pfingstferien'    => 'Pfingstferien',
+        'sommerferien'     => 'Sommerferien',
+        'herbstferien'     => 'Herbstferien',
+        'weihnachtsferien' => 'Weihnachtsferien',
+    ];
+
+    /**
+     * One holiday type in one year across all states, sorted by start date.
+     */
+    public function getHolidayOverview(string $type, int $year): ?array
+    {
+        if (!isset(self::OVERVIEW_TYPES[$type])) {
+            return null;
+        }
+
+        $slug = "{$type}-{$year}";
+        $rows = [];
+        $missing = [];
+
+        foreach ($this->getAllStates() as $state) {
+            $holiday = $this->getHolidaysForBundesland($state['kuerzel'], $year)->firstWhere('slug', $slug);
+
+            if ($holiday) {
+                $rows[] = ['state' => $state, 'holiday' => $holiday];
+            } else {
+                $missing[] = $state;
+            }
+        }
+
+        if (empty($rows)) {
+            return null;
+        }
+
+        usort($rows, fn($a, $b) => [$a['holiday']['start_date_iso'], $a['state']['name']] <=> [$b['holiday']['start_date_iso'], $b['state']['name']]);
+
+        $longest = collect($rows)->sortByDesc(fn($r) => $r['holiday']['duration'])->first();
+
+        return [
+            'type'    => $type,
+            'name'    => self::OVERVIEW_TYPES[$type],
+            'year'    => $year,
+            'rows'    => $rows,
+            'missing' => $missing,
+            'first'   => $rows[0],
+            'last'    => $rows[count($rows) - 1],
+            'longest' => $longest,
+        ];
+    }
+
+    /**
+     * Years (by start date) for which a holiday type exists in at least one state.
+     */
+    public function getOverviewYears(string $type): array
+    {
+        if (!isset(self::OVERVIEW_TYPES[$type])) {
+            return [];
+        }
+
+        return $this->overviewYearsCache[$type] ??= SchoolHoliday::where('name', self::OVERVIEW_TYPES[$type])
+            ->selectRaw('strftime("%Y", start_date) as year')
+            ->distinct()
+            ->orderBy('year')
+            ->pluck('year')
+            ->map(fn($y) => (int)$y)
+            ->filter(fn($y) => $y > 0)
+            ->values()
+            ->toArray();
     }
 
     public function getAllHolidaySlugsForSitemap(): array

@@ -53,6 +53,24 @@ class SitemapController extends Controller
                 $xml .= '  </url>' . "\n";
             }
 
+            foreach (['countdown.weihnachten', 'countdown.silvester'] as $countdownRoute) {
+                $xml .= '  <url>' . "\n";
+                $xml .= '    <loc>' . route($countdownRoute) . '</loc>' . "\n";
+                $xml .= '    <changefreq>daily</changefreq>' . "\n";
+                $xml .= '    <priority>0.8</priority>' . "\n";
+                $xml .= '  </url>' . "\n";
+            }
+
+            foreach (array_keys(HolidayService::OVERVIEW_TYPES) as $type) {
+                foreach ($holidayService->getOverviewYears($type) as $year) {
+                    $xml .= '  <url>' . "\n";
+                    $xml .= '    <loc>' . route('holiday.overview', ['typ' => $type, 'jahr' => $year]) . '</loc>' . "\n";
+                    $xml .= '    <changefreq>weekly</changefreq>' . "\n";
+                    $xml .= '    <priority>0.9</priority>' . "\n";
+                    $xml .= '  </url>' . "\n";
+                }
+            }
+
             $xml .= '  <url>' . "\n";
             $xml .= '    <loc>' . route('impressum') . '</loc>' . "\n";
             $xml .= '    <changefreq>monthly</changefreq>' . "\n";

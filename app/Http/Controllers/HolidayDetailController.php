@@ -42,7 +42,10 @@ class HolidayDetailController extends Controller
             ? "KW {$holiday['start_kw']}"
             : "KW {$holiday['start_kw']}–{$holiday['end_kw']}";
 
-        $description = "Wann beginnen die {$holidayName} {$holidayYear} {$inPrefix}{$stateName} ({$stateShort})? Alle genauen Ferientermine, Reisedauer, Kalenderwochen und Live-Countdown jetzt ansehen.";
+        // Only the fixed start date goes into the snippet: it never goes stale (unlike a
+        // relative status such as "noch X Tage"), and end date, duration & countdown stay
+        // on the page as the reason to click.
+        $description = "{$holidayName} {$stateShort} {$holidayYear}: Beginn am {$holiday['start_date']}. Enddatum, Dauer, Kalenderwochen & Live-Countdown {$inPrefix}{$stateName} – alle Ferientermine auf einen Blick.";
 
         Page::setTitle($title);
         Page::setDescription($description);
