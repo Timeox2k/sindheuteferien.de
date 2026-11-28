@@ -23,6 +23,7 @@ services:
       QUEUE_CONNECTION: ${QUEUE_CONNECTION:-database}
       MAIL_MAILER: ${MAIL_MAILER:-log}
       ADSENSE_CLIENT_ID: ${ADSENSE_CLIENT_ID:-}
+      WHATSAPP_DISCORD_WEBHOOK_URL: ${WHATSAPP_DISCORD_WEBHOOK_URL:-}
     volumes:
       - sqlite:/var/www/html/database/sqlite
 
@@ -47,6 +48,7 @@ services:
       CACHE_STORE: ${CACHE_STORE:-database}
       QUEUE_CONNECTION: ${QUEUE_CONNECTION:-database}
       MAIL_MAILER: ${MAIL_MAILER:-log}
+      WHATSAPP_DISCORD_WEBHOOK_URL: ${WHATSAPP_DISCORD_WEBHOOK_URL:-}
     volumes:
       - sqlite:/var/www/html/database/sqlite
     depends_on:

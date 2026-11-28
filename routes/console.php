@@ -12,6 +12,12 @@ foreach (range(0, 4) as $offset) {
         ->withoutOverlapping();
 }
 
+// Sunday evening: weekly WhatsApp channel post to Discord for copy & paste.
+Schedule::command('app:whatsapp-weekly', ['--discord'])
+    ->weeklyOn(0, '18:00')
+    ->timezone('Europe/Berlin')
+    ->when(fn() => filled(config('services.whatsapp.discord_webhook_url')));
+
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');

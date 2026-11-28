@@ -41,6 +41,8 @@ return [
 
     'whatsapp' => [
         'channel_url' => env('WHATSAPP_CHANNEL_URL', 'https://whatsapp.com/channel/0029VbE38w83wtb0LaMc3G0S'),
+        // Secret – set only via environment (Coolify), never commit it.
+        'discord_webhook_url' => env('WHATSAPP_DISCORD_WEBHOOK_URL'),
     ],
 
 ];

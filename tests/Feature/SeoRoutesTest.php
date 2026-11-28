@@ -184,6 +184,26 @@ class SeoRoutesTest extends TestCase
             ->assertSuccessful();
     }
 
+    public function test_whatsapp_weekly_post_is_sent_to_discord_as_code_block(): void
+    {
+        $this->createChristmasHolidays2026();
+        config(['services.whatsapp.discord_webhook_url' => 'https://discord.test/api/webhooks/1/abc']);
+        \Illuminate\Support\Facades\Http::fake(['discord.test/*' => \Illuminate\Support\Facades\Http::response(null, 204)]);
+
+        $this->artisan('app:whatsapp-weekly', ['--date' => '2026-12-20', '--discord' => true])->assertSuccessful();
+
+        \Illuminate\Support\Facades\Http::assertSentCount(2);
+        \Illuminate\Support\Facades\Http::assertSent(fn($request) => str_starts_with($request['content'], "```\n📅 *Ferien-Woche 21.12.–27.12.2026*")
+            && str_ends_with($request['content'], "\n```"));
+    }
+
+    public function test_whatsapp_weekly_discord_fails_without_webhook(): void
+    {
+        config(['services.whatsapp.discord_webhook_url' => null]);
+
+        $this->artisan('app:whatsapp-weekly', ['--discord' => true])->assertFailed();
+    }
+
     private function fakeOpenHolidaysApi(): void
     {
         $sh = [['code' => 'DE-SH', 'shortName' => 'SH']];
