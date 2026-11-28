@@ -138,6 +138,26 @@ class SeoRoutesTest extends TestCase
             ->assertDontSee('/nordrhein-westfalen/weihnachtsferien-2026', false);
     }
 
+    public function test_split_holidays_with_same_name_are_listed_once_in_sitemap(): void
+    {
+        foreach ([['2026-10-05', '2026-10-10'], ['2026-11-02', '2026-11-03']] as $i => [$start, $end]) {
+            SchoolHoliday::create([
+                'uuid'           => "test-split-mv-{$i}",
+                'name'           => 'Herbstferien',
+                'start_date'     => $start,
+                'end_date'       => $end,
+                'regional_scope' => 'subdivision',
+                'temporal_scope' => '2026',
+                'nationwide'     => false,
+                'subdivisions'   => [['code' => 'DE-MV', 'shortName' => 'MV']],
+            ]);
+        }
+
+        $content = $this->get('/sitemap-2026.xml')->assertStatus(200)->getContent();
+
+        $this->assertSame(1, substr_count($content, '/mecklenburg-vorpommern/herbstferien-2026<'));
+    }
+
     private function createChristmasHolidays2026(): void
     {
         SchoolHoliday::create([

@@ -423,7 +423,9 @@ class HolidayService
                     continue;
                 }
 
-                $urls[] = [
+                // A state can have several records with the same name in one year (e.g. Herbstferien
+                // split in two parts); they share one URL, so key by URL to list it once.
+                $urls["{$state['slug']}/{$holiday['slug']}"] = [
                     'state_slug'   => $state['slug'],
                     'holiday_slug' => $holiday['slug'],
                     'year'         => $holiday['year'],
@@ -431,7 +433,7 @@ class HolidayService
             }
         }
 
-        return $urls;
+        return array_values($urls);
     }
 
     /**
