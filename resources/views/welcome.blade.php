@@ -47,6 +47,8 @@
             </div>
         @endif
 
+        <x-parts.whatsapp-cta/>
+
         {{-- Tages-Radar für Ferien heute, Ferienbeginn und Ferienende --}}
         <section class="panel" id="tages-radar" style="margin-bottom: 1.5rem;">
             <h2 class="panel-header" style="margin-bottom: 0.75rem;">

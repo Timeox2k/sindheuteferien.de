@@ -158,6 +158,32 @@ class SeoRoutesTest extends TestCase
         $this->assertSame(1, substr_count($content, '/mecklenburg-vorpommern/herbstferien-2026<'));
     }
 
+    public function test_whatsapp_cta_is_shown_on_home_and_subpages(): void
+    {
+        $this->createChristmasHolidays2026();
+
+        $this->get('/')->assertSee('whatsapp.com/channel/', false)->assertSee('Kanal folgen', false);
+        $this->get('/weihnachtsferien-2026')->assertSee('Kanal folgen', false);
+        $this->get('/impressum')->assertDontSee('Kanal folgen', false);
+    }
+
+    public function test_whatsapp_weekly_digest_groups_starts_and_ends(): void
+    {
+        $this->createChristmasHolidays2026();
+
+        $this->artisan('app:whatsapp-weekly', ['--date' => '2026-12-20'])
+            ->expectsOutputToContain('📅 *Ferien-Woche 21.12.–27.12.2026*')
+            ->expectsOutputToContain('• Weihnachtsferien ab Mi 23.12.: Nordrhein-Westfalen')
+            ->expectsOutputToContain('• Weihnachtsferien ab Do 24.12.: Bayern')
+            ->expectsOutputToContain('🎅 Noch 4 Tage bis Heiligabend')
+            ->assertSuccessful();
+
+        $this->artisan('app:whatsapp-weekly', ['--date' => '2027-01-03'])
+            ->expectsOutputToContain('• Weihnachtsferien bis Mi 06.01.: Nordrhein-Westfalen')
+            ->expectsOutputToContain('• Weihnachtsferien bis Fr 08.01.: Bayern')
+            ->assertSuccessful();
+    }
+
     private function createChristmasHolidays2026(): void
     {
         SchoolHoliday::create([

@@ -39,4 +39,8 @@ return [
         'client_id' => env('ADSENSE_CLIENT_ID'),
     ],
 
+    'whatsapp' => [
+        'channel_url' => env('WHATSAPP_CHANNEL_URL', 'https://whatsapp.com/channel/0029VbE38w83wtb0LaMc3G0S'),
+    ],
+
 ];

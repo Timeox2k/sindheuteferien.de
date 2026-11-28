@@ -949,6 +949,55 @@
         }
     }
 
+    /* WhatsApp channel call-to-action */
+    .whatsapp-cta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        background: #f0fdf4;
+        border: 1px solid #bbf7d0;
+        border-radius: 8px;
+        padding: 1rem 1.25rem;
+        margin-bottom: 1.75rem;
+    }
+
+    .whatsapp-cta-text {
+        flex: 1 1 260px;
+        min-width: 0;
+    }
+
+    .whatsapp-cta-text strong {
+        display: block;
+        color: #14532d;
+    }
+
+    .whatsapp-cta-text span {
+        font-size: 0.9rem;
+        color: #166534;
+    }
+
+    a.whatsapp-cta-button {
+        background: #16a34a;
+        color: #ffffff;
+        font-weight: 700;
+        padding: 0.55rem 1.2rem;
+        border-radius: 999px;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+
+    a.whatsapp-cta-button:hover {
+        background: #15803d;
+    }
+
+    .site-cta {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 0 1.25rem;
+    }
+
     @media (prefers-reduced-motion: reduce) {
         .santa, .santa .santa-pom, .snow span {
             animation: none;

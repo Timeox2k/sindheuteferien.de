@@ -89,6 +89,11 @@
 @endif
 <x-parts.navbar/>
 {!! $slot !!}
+@unless(Request::is('/', 'impressum', 'datenschutz'))
+    <div class="site-cta">
+        <x-parts.whatsapp-cta/>
+    </div>
+@endunless
 <x-parts.footer/>
 <script>
     if ('serviceWorker' in navigator) {
