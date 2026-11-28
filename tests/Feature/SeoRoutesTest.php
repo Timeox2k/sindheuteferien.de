@@ -184,6 +184,75 @@ class SeoRoutesTest extends TestCase
             ->assertSuccessful();
     }
 
+    private function fakeOpenHolidaysApi(): void
+    {
+        $sh = [['code' => 'DE-SH', 'shortName' => 'SH']];
+        $mv = [['code' => 'DE-MV', 'shortName' => 'MV']];
+        $base = ['type' => 'School', 'regionalScope' => 'Regional', 'temporalScope' => 'FullDay', 'nationwide' => false];
+
+        \Illuminate\Support\Facades\Http::fake([
+            'openholidaysapi.org/*' => \Illuminate\Support\Facades\Http::response([
+                $base + ['id' => 'sh-main', 'startDate' => '2026-10-12', 'endDate' => '2026-10-24', 'name' => [['language' => 'DE', 'text' => 'Herbstferien']], 'subdivisions' => $sh],
+                $base + ['id' => 'sh-islands', 'startDate' => '2026-10-05', 'endDate' => '2026-10-24', 'name' => [['language' => 'DE', 'text' => 'Herbstferien']], 'subdivisions' => $sh,
+                    'comment' => [['language' => 'DE', 'text' => 'Inseln Sylt, Föhr, Amrum, Helgoland und die Halligen']]],
+                $base + ['id' => 'mv-abs', 'startDate' => '2026-10-15', 'endDate' => '2026-10-24', 'name' => [['language' => 'DE', 'text' => 'Herbstferien']], 'subdivisions' => $mv,
+                    'groups' => [['code' => 'DE-MV-ABS', 'shortName' => 'MV-ABS']]],
+                $base + ['id' => 'mv-bbs', 'startDate' => '2026-10-19', 'endDate' => '2026-10-24', 'name' => [['language' => 'DE', 'text' => 'Herbstferien']], 'subdivisions' => $mv,
+                    'groups' => [['code' => 'DE-MV-BBS', 'shortName' => 'MV-BBS']]],
+            ]),
+        ]);
+    }
+
+    public function test_import_marks_regional_and_school_type_variants(): void
+    {
+        $this->fakeOpenHolidaysApi();
+
+        $this->artisan('app:import-school-holidays', ['--year' => 2026])->assertSuccessful();
+
+        $this->assertSame(2, SchoolHoliday::count()); // statewide only
+        $this->assertSame('Inseln Sylt, Föhr, Amrum, Helgoland und die Halligen', SchoolHoliday::exceptions()->where('uuid', 'sh-islands')->value('exception_note'));
+        $this->assertSame('Berufliche Schulen', SchoolHoliday::exceptions()->where('uuid', 'mv-bbs')->value('exception_note'));
+        $this->assertNull(SchoolHoliday::where('uuid', 'mv-abs')->value('exception_note'));
+    }
+
+    public function test_reimport_adds_note_to_existing_records(): void
+    {
+        SchoolHoliday::create([
+            'uuid' => 'sh-islands', 'name' => 'Herbstferien', 'start_date' => '2026-10-05', 'end_date' => '2026-10-24',
+            'regional_scope' => 'Regional', 'temporal_scope' => 'FullDay', 'nationwide' => false,
+            'subdivisions' => [['code' => 'DE-SH', 'shortName' => 'SH']],
+        ]);
+        $this->fakeOpenHolidaysApi();
+
+        $this->artisan('app:import-school-holidays', ['--year' => 2026])->assertSuccessful();
+
+        $this->assertNull(SchoolHoliday::where('uuid', 'sh-islands')->first());
+        $this->assertNotNull(SchoolHoliday::exceptions()->where('uuid', 'sh-islands')->first());
+    }
+
+    public function test_variants_do_not_count_as_statewide_holidays(): void
+    {
+        $this->fakeOpenHolidaysApi();
+        $this->artisan('app:import-school-holidays', ['--year' => 2026])->assertSuccessful();
+
+        // 07.10.: only the SH islands are on holiday, not the state.
+        $this->get('/?now=2026-10-07')
+            ->assertStatus(200)
+            ->assertSee('in keinem deutschen Bundesland Schulferien', false)
+            ->assertSee('Die nächsten Ferien starten in Schleswig-Holstein (Herbstferien) am 12.10.2026', false);
+
+        $this->get('/schleswig-holstein/herbstferien-2026')
+            ->assertStatus(200)
+            ->assertSee('12.10.2026 bis 24.10.2026', false)
+            ->assertSee('Abweichende Termine', false)
+            ->assertSee('Inseln Sylt, Föhr, Amrum, Helgoland und die Halligen:</strong> 05.10.2026 bis 24.10.2026', false);
+
+        $this->get('/mecklenburg-vorpommern/herbstferien-2026')
+            ->assertStatus(200)
+            ->assertSee('15.10.2026 bis 24.10.2026', false)
+            ->assertSee('Berufliche Schulen:</strong> 19.10.2026 bis 24.10.2026', false);
+    }
+
     private function createChristmasHolidays2026(): void
     {
         SchoolHoliday::create([

@@ -394,7 +394,35 @@ class HolidayService
             'prev_holiday'      => $prevHolidayInState,
             'other_years'       => $allYearsSameHoliday,
             'other_states'      => $otherStatesComparison,
+            'exceptions'        => $this->getHolidayExceptions($state['kuerzel'], $match['name'], $match['year']),
         ];
+    }
+
+    /**
+     * Regional or school-type variants of a holiday (e.g. SH islands, MV vocational schools).
+     */
+    public function getHolidayExceptions(string $bundesland, string $name, int $year): Collection
+    {
+        $bundeslandCode = $this->getBundeslandCode($bundesland);
+
+        return SchoolHoliday::exceptions()
+            ->where('name', $name)
+            ->whereYear('start_date', $year)
+            ->orderBy('start_date')
+            ->get()
+            ->filter(fn(SchoolHoliday $h) => $h->nationwide || $this->matchesBundesland($h->subdivisions, $bundeslandCode))
+            ->map(function (SchoolHoliday $h) {
+                $start = Carbon::parse($h->start_date)->startOfDay();
+                $end = Carbon::parse($h->end_date)->startOfDay();
+
+                return [
+                    'note'       => $h->exception_note,
+                    'start_date' => $start->format('d.m.Y'),
+                    'end_date'   => $end->format('d.m.Y'),
+                    'duration'   => $start->diffInDays($end) + 1,
+                ];
+            })
+            ->values();
     }
 
     public function getAvailableYears(): array

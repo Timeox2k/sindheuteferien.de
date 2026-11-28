@@ -54,6 +54,20 @@
                 </tbody>
             </table>
 
+            @if($exceptions->isNotEmpty())
+                <div class="next-holiday-notice" style="border-left-color: #d97706; background: #fffbeb;">
+                    <h3>Abweichende Termine {{ $inPrefix }}{{ $stateName }}</h3>
+                    <p style="margin: 0.25rem 0 0.4rem; font-size: 0.95rem; color: #334155;">
+                        Die Termine oben gelten für die allgemeinbildenden Schulen im ganzen Land. Abweichend gilt:
+                    </p>
+                    <ul style="margin: 0; padding-left: 1.25rem; font-size: 0.95rem; color: #334155;">
+                        @foreach($exceptions as $exception)
+                            <li><strong>{{ $exception['note'] }}:</strong> {{ $exception['start_date'] }} bis {{ $exception['end_date'] }} ({{ $exception['duration'] }} Tage)</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             <div class="next-holiday-notice">
                 <h3>Terminhinweis & Schulbeginn</h3>
                 <p style="margin: 0.25rem 0 0; font-size: 0.95rem; color: #334155;">

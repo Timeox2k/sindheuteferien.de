@@ -90,9 +90,10 @@ class ImportSchoolHolidaysCommand extends Command
                 continue;
             }
 
-            // Check if holiday already exists
-            $exists = SchoolHoliday::where('uuid', $holiday['id'])->exists();
-            if ($exists) {
+            // Existing records are only refreshed with the variant note (added later than the import)
+            $existing = SchoolHoliday::withoutGlobalScope('statewide')->where('uuid', $holiday['id'])->first();
+            if ($existing) {
+                $existing->update(['exception_note' => SchoolHoliday::exceptionNoteFromApi($holiday)]);
                 $skippedCount++;
                 $bar->advance();
                 continue;
@@ -122,6 +123,7 @@ class ImportSchoolHolidaysCommand extends Command
                 'temporal_scope' => $holiday['temporalScope'],
                 'nationwide' => $holiday['nationwide'],
                 'subdivisions' => $subdivisions,
+                'exception_note' => SchoolHoliday::exceptionNoteFromApi($holiday),
             ]);
 
             $importedCount++;
@@ -130,6 +132,6 @@ class ImportSchoolHolidaysCommand extends Command
 
         $bar->finish();
         $this->newLine(2);
-        $this->info("Imported $importedCount new school holidays. Skipped $skippedCount records.");
+        $this->info("Imported $importedCount new school holidays. Skipped (or refreshed) $skippedCount records.");
     }
 }
