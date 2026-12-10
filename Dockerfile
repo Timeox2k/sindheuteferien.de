@@ -16,6 +16,8 @@ RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --no-a
 
 COPY --chown=www-data:www-data . .
 COPY --chown=www-data:www-data --from=assets /app/public/build ./public/build
+# Purges the Cloudflare cache when the web container starts (see the script)
+COPY --chmod=644 docker/entrypoint.d/ /etc/entrypoint.d/
 RUN composer dump-autoload --optimize --no-dev \
     && mkdir -p database/sqlite storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
     && chown -R www-data:www-data database/sqlite storage bootstrap/cache

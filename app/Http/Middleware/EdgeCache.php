@@ -13,14 +13,15 @@ use Symfony\Component\HttpFoundation\Response;
  * gets the same HTML.
  *
  * - Globally (web group): pages show "heute" status computed on the server, so the edge
- *   copy lives at most 1 hour and never past midnight in Germany.
+ *   copy lives until midnight in Germany. Every deploy purges the edge cache
+ *   (app:purge-edge-cache at container start), so old HTML never points at removed assets.
  * - Per route, ->middleware('edge-cache:60'): fixed TTL. Used for the countdown pages,
  *   whose live parts run in the browser; a short TTL keeps them from all expiring at
  *   exactly 00:00 on New Year's Eve.
  */
 class EdgeCache
 {
-    private const MAX_EDGE_TTL = 3600;
+    private const MAX_EDGE_TTL = 86400;
     private const MAX_BROWSER_TTL = 300;
 
     public function handle(Request $request, Closure $next, ?string $seconds = null): Response

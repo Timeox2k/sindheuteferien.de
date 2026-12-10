@@ -402,7 +402,7 @@ class SeoRoutesTest extends TestCase
             ->assertSee('/weihnachtsferien-2026', false);
     }
 
-    public function test_pages_are_edge_cacheable_until_midnight_at_most(): void
+    public function test_pages_are_edge_cacheable_until_midnight(): void
     {
         $this->travelTo(\Carbon\Carbon::parse('2026-11-28 23:50:00', 'Europe/Berlin'));
 
@@ -413,7 +413,7 @@ class SeoRoutesTest extends TestCase
         $this->assertStringContainsString('max-age=300', $cacheControl);
 
         $this->travelTo(\Carbon\Carbon::parse('2026-11-28 10:00:00', 'Europe/Berlin'));
-        $this->assertStringContainsString('s-maxage=3600', $this->get('/')->headers->get('Cache-Control'));
+        $this->assertStringContainsString('s-maxage=50400', $this->get('/')->headers->get('Cache-Control')); // 14 hours until midnight
     }
 
     public function test_countdown_pages_use_short_edge_ttl(): void

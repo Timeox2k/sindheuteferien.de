@@ -24,6 +24,8 @@ services:
       MAIL_MAILER: ${MAIL_MAILER:-log}
       ADSENSE_CLIENT_ID: ${ADSENSE_CLIENT_ID:-}
       WHATSAPP_DISCORD_WEBHOOK_URL: ${WHATSAPP_DISCORD_WEBHOOK_URL:-}
+      CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
     volumes:
       - sqlite:/var/www/html/database/sqlite
 

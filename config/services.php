@@ -35,6 +35,13 @@ return [
         ],
     ],
 
+    // Purged at every container start, see app:purge-edge-cache
+    'cloudflare' => [
+        'zone_id' => env('CLOUDFLARE_ZONE_ID'),
+        // Secret – set only via environment (Coolify), never commit it.
+        'api_token' => env('CLOUDFLARE_API_TOKEN'),
+    ],
+
     'adsense' => [
         'client_id' => env('ADSENSE_CLIENT_ID'),
     ],
