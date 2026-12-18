@@ -1,5 +1,5 @@
 # Frontend assets (Vite + Tailwind)
-FROM node:22.23.4-alpine AS assets
+FROM node:22.24.0-alpine AS assets
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
